@@ -1,0 +1,63 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Restore signing key
+        run: base64 -d app/debug.keystore.b64 > app/debug.keystore
+
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk KidsSpace-${{ github.run_number }}.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: KidsSpace build ${{ github.run_number }}
+          files: KidsSpace-${{ github.run_number }}.apk
+
+      - name: Report failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          touch build.log
+          {
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo '### Errors'
+            echo '```'
+            grep -E "^e: |error:|What went wrong|FAILURE|Exception" -A4 build.log | head -c 20000 || true
+            echo '```'
+            echo '### Log tail'
+            echo '```'
+            tail -c 30000 build.log
+            echo '```'
+          } > body.md
+          gh issue create --title "Build failed #${{ github.run_number }}" --body-file body.md
