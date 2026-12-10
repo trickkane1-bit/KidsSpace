@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.itoyu.kidsspace.audio.LocalSound
+import com.itoyu.kidsspace.audio.Se
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -43,21 +45,24 @@ const val PARENT_PIN = "1234"
 
 @Composable
 fun PinScreen(onSuccess: () -> Unit, onClose: () -> Unit) {
+    val sound = LocalSound.current
     var input by remember { mutableStateOf("") }
     var errorCount by remember { mutableIntStateOf(0) }
     var success by remember { mutableStateOf(false) }
     val shake = remember { Animatable(0f) }
 
-    // まちがえたら ぶるぶる揺れて入力をリセット
+    // まちがえたら ブブーと鳴ってぶるぶる揺れ、入力をリセット
     LaunchedEffect(errorCount) {
         if (errorCount > 0) {
+            sound.play(Se.Error)
             for (x in listOf(-24f, 24f, -16f, 16f, -8f, 8f, 0f)) shake.animateTo(x, tween(40))
             input = ""
         }
     }
     LaunchedEffect(success) {
         if (success) {
-            delay(250)
+            sound.play(Se.Success)
+            delay(300)
             onSuccess()
         }
     }
@@ -167,7 +172,7 @@ private fun NumPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, onClose: () ->
                                 if (isSpecial) KidsColors.Pink else KidsColors.LightBlue,
                                 CircleShape,
                             )
-                            .bouncyClick {
+                            .bouncyClick(se = if (isSpecial) Se.Tap else Se.Key) {
                                 when (key) {
                                     "×" -> onClose()
                                     "⌫" -> onDelete()

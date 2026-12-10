@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.itoyu.kidsspace.audio.Se
 import com.itoyu.kidsspace.data.KidApp
 
 /** 保護者用:ホームに並べるアプリを選ぶ画面 */
@@ -127,7 +128,7 @@ private fun PickTile(app: KidApp, selected: Boolean, onClick: () -> Unit) {
                 color = if (selected) KidsColors.Blue else KidsColors.Gray,
                 shape = shape,
             )
-            .bouncyClick(onClick = onClick)
+            .bouncyClick(se = if (selected) Se.Unselect else Se.Select, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

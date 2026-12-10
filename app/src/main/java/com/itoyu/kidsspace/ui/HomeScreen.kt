@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.itoyu.kidsspace.audio.Se
 import com.itoyu.kidsspace.data.KidApp
 import kotlinx.coroutines.delay
 import java.time.LocalTime
@@ -134,7 +135,7 @@ private fun AppTile(app: KidApp, onClick: () -> Unit) {
     Column(
         Modifier
             .width(112.dp)
-            .bouncyClick(onClick = onClick),
+            .bouncyClick(se = Se.Launch, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val shape = RoundedCornerShape(28.dp)
@@ -231,7 +232,7 @@ private fun WaniButton(onClick: () -> Unit) {
             .shadow(6.dp, CircleShape)
             .background(Color(0xFFFFF3B0), CircleShape)
             .border(4.dp, Color.White, CircleShape)
-            .bouncyClick(onClick = onClick),
+            .bouncyClick(se = Se.Boing, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         WaniFace(Modifier.fillMaxSize().padding(10.dp))
