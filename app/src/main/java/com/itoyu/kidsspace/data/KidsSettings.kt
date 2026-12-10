@@ -9,6 +9,7 @@ object KidsSettings {
     private const val KEY_ALLOWED = "allowed_apps"
     private const val KEY_BGM = "bgm_on"
     private const val KEY_SE = "se_on"
+    private const val KEY_OUTFIT = "wani_outfit"
 
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -29,5 +30,11 @@ object KidsSettings {
     fun loadSe(context: Context): Boolean = prefs(context).getBoolean(KEY_SE, true)
     fun saveSe(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean(KEY_SE, on).apply()
+    }
+
+    /** ワニッピの格好 */
+    fun loadOutfit(context: Context): Outfit = Outfit.decode(prefs(context).getString(KEY_OUTFIT, null))
+    fun saveOutfit(context: Context, outfit: Outfit) {
+        prefs(context).edit().putString(KEY_OUTFIT, outfit.encode()).apply()
     }
 }

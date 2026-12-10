@@ -15,11 +15,13 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import com.itoyu.kidsspace.audio.Bgm
 import com.itoyu.kidsspace.audio.LocalSound
 import com.itoyu.kidsspace.audio.SoundEngine
 import com.itoyu.kidsspace.data.AppRepository
 import com.itoyu.kidsspace.data.KidApp
 import com.itoyu.kidsspace.data.KidsSettings
+import com.itoyu.kidsspace.data.Outfit
 import com.itoyu.kidsspace.ui.KidsSpaceApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -39,6 +41,9 @@ class MainActivity : ComponentActivity() {
 
     private val bgmOn = mutableStateOf(true)
     private val seOn = mutableStateOf(true)
+
+    /** ワニッピのいまの格好(ホームのボタンにも反映) */
+    private val outfit = mutableStateOf(Outfit())
 
     /** 値が変わるたびに、パスワード画面などを閉じてホームに戻す */
     private val resetSignal = mutableIntStateOf(0)
@@ -62,7 +67,7 @@ class MainActivity : ComponentActivity() {
         bgmOn.value = KidsSettings.loadBgm(this)
         seOn.value = KidsSettings.loadSe(this)
 
-        sound = SoundEngine(this).apply {
+        sound = SoundEngine.get(this).apply {
             bgmEnabled = bgmOn.value
             seEnabled = seOn.value
         }
@@ -79,12 +84,14 @@ class MainActivity : ComponentActivity() {
                     allApps = allApps.value,
                     allowed = allowed.value,
                     onAllowedChange = ::updateAllowed,
+                    outfit = outfit.value,
                     bgmOn = bgmOn.value,
                     seOn = seOn.value,
                     onBgmChange = ::updateBgm,
                     onSeChange = ::updateSe,
                     resetSignal = resetSignal.intValue,
                     onLaunchApp = ::launchApp,
+                    onOpenWani = ::openWani,
                     onOpenHomeSettings = ::openHomeSettings,
                     onOpenSecuritySettings = ::openSecuritySettings,
                 )
@@ -96,17 +103,13 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         hideSystemBars()
         reloadApps()
-        sound.onForeground()
+        outfit.value = KidsSettings.loadOutfit(this)
+        sound.request(Bgm.Home)
     }
 
     override fun onPause() {
         super.onPause()
-        sound.onBackground()
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        sound.release()
+        sound.request(null)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -163,6 +166,11 @@ class MainActivity : ComponentActivity() {
             .setComponent(app.component)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         runCatching { startActivity(intent) }
+    }
+
+    /** ワニッピのおきがえ画面を開く */
+    private fun openWani() {
+        startActivity(Intent(this, WaniActivity::class.java))
     }
 
     /** 「キッズスペースを終わる」:ホームアプリの選択画面を開く */

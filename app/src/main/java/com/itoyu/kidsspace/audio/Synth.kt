@@ -242,4 +242,60 @@ internal object Synth {
         }
         return m.pcm(0.8)
     }
+
+    // ── おきがえのBGM(オルゴール風ワルツ・3拍子・16小節・ループ) ──
+    private val DRESS_CHORDS = listOf(
+        "F", "C", "Dm", "Bb", "F", "C", "Bb", "C",
+        "Dm", "Bb", "F", "C", "Bb", "C", "F", "F",
+    )
+    private val DRESS_BASS = mapOf("F" to 41, "C" to 36, "Dm" to 38, "Bb" to 46)
+    private val DRESS_TRIAD = mapOf(
+        "F" to intArrayOf(65, 69, 72),
+        "C" to intArrayOf(64, 67, 72),
+        "Dm" to intArrayOf(62, 65, 69),
+        "Bb" to intArrayOf(62, 65, 70),
+    )
+    private val DRESS_MELODY: List<Pair<Int, Double>> = listOf(
+        77 to 1.0, 81 to 1.0, 84 to 1.0,
+        84 to 2.0, 79 to 1.0,
+        81 to 1.0, 77 to 1.0, 74 to 1.0,
+        77 to 2.0, 0 to 1.0,
+        81 to 1.0, 84 to 1.0, 89 to 1.0,
+        88 to 2.0, 84 to 1.0,
+        86 to 1.0, 82 to 1.0, 77 to 1.0,
+        79 to 3.0,
+        77 to 1.0, 81 to 1.0, 86 to 1.0,
+        86 to 1.5, 84 to 0.5, 82 to 1.0,
+        81 to 1.0, 84 to 1.0, 81 to 1.0,
+        79 to 2.0, 76 to 1.0,
+        77 to 1.0, 82 to 1.0, 86 to 1.0,
+        84 to 1.0, 86 to 1.0, 88 to 1.0,
+        89 to 2.0, 84 to 1.0,
+        77 to 2.0, 0 to 1.0,
+    )
+
+    fun bgmDress(): ShortArray {
+        val beat = 60.0 / 138
+        val bar = beat * 3
+        val m = Mix(bar * DRESS_CHORDS.size, wrap = true)
+
+        DRESS_CHORDS.forEachIndexed { b, c ->
+            val t0 = b * bar
+            // ブン(ベース)・チャ・チャ(和音)
+            m.add(t0, bass(DRESS_BASS.getValue(c), beat * 0.95), 0.5f)
+            for (k in 1..2) {
+                for (n in DRESS_TRIAD.getValue(c)) m.add(t0 + k * beat, marimba(n, 0.35), 0.07f)
+            }
+        }
+
+        var t = 0.0
+        for ((note, beats) in DRESS_MELODY) {
+            if (note > 0) {
+                m.add(t, bell(note, 1.2), 0.32f)
+                m.add(t, marimba(note, 0.8), 0.22f)
+            }
+            t += beats * beat
+        }
+        return m.pcm(0.8)
+    }
 }

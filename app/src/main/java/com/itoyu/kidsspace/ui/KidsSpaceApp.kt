@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.itoyu.kidsspace.data.KidApp
+import com.itoyu.kidsspace.data.Outfit
 
 private enum class Overlay { None, Pin, Parent, AppPicker, PinGuide }
 
@@ -25,12 +26,14 @@ fun KidsSpaceApp(
     allApps: List<KidApp>?,
     allowed: Set<String>,
     onAllowedChange: (Set<String>) -> Unit,
+    outfit: Outfit,
     bgmOn: Boolean,
     seOn: Boolean,
     onBgmChange: (Boolean) -> Unit,
     onSeChange: (Boolean) -> Unit,
     resetSignal: Int,
     onLaunchApp: (KidApp) -> Unit,
+    onOpenWani: () -> Unit,
     onOpenHomeSettings: () -> Unit,
     onOpenSecuritySettings: () -> Unit,
 ) {
@@ -55,8 +58,10 @@ fun KidsSpaceApp(
 
         HomeScreen(
             apps = homeApps,
+            outfit = outfit,
             onLaunchApp = onLaunchApp,
             onLockClick = { overlay = Overlay.Pin },
+            onWaniClick = onOpenWani,
         )
 
         AnimatedVisibility(
