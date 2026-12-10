@@ -16,6 +16,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.itoyu.kidsspace.data.AppRepository
 import com.itoyu.kidsspace.data.KidApp
+import com.itoyu.kidsspace.data.KidsSettings
 import com.itoyu.kidsspace.ui.KidsSpaceApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -27,8 +28,11 @@ import kotlinx.coroutines.withContext
  */
 class MainActivity : ComponentActivity() {
 
-    /** null = 読み込み中 */
-    private val apps = mutableStateOf<List<KidApp>?>(null)
+    /** スマホに入っている全アプリ(null = 読み込み中) */
+    private val allApps = mutableStateOf<List<KidApp>?>(null)
+
+    /** 保護者が選んだ「ホームに出すアプリ」 */
+    private val allowed = mutableStateOf<Set<String>>(emptySet())
 
     /** 値が変わるたびに、パスワード画面などを閉じてホームに戻す */
     private val resetSignal = mutableIntStateOf(0)
@@ -46,6 +50,8 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
 
+        allowed.value = KidsSettings.loadAllowed(this)
+
         // ホームでは「戻る」ボタンを無視する(パスワード画面などは画面側で閉じる)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = Unit
@@ -53,10 +59,13 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             KidsSpaceApp(
-                apps = apps.value,
+                allApps = allApps.value,
+                allowed = allowed.value,
+                onAllowedChange = ::updateAllowed,
                 resetSignal = resetSignal.intValue,
                 onLaunchApp = ::launchApp,
                 onOpenHomeSettings = ::openHomeSettings,
+                onOpenSecuritySettings = ::openSecuritySettings,
             )
         }
     }
@@ -94,8 +103,13 @@ class MainActivity : ComponentActivity() {
     private fun reloadApps() {
         lifecycleScope.launch {
             val list = withContext(Dispatchers.IO) { AppRepository.load(this@MainActivity) }
-            apps.value = list
+            allApps.value = list
         }
+    }
+
+    private fun updateAllowed(next: Set<String>) {
+        allowed.value = next
+        KidsSettings.saveAllowed(this, next)
     }
 
     private fun launchApp(app: KidApp) {
@@ -106,13 +120,24 @@ class MainActivity : ComponentActivity() {
         runCatching { startActivity(intent) }
     }
 
-    /** 「キッズスペースをおわる」:ホームアプリの選択画面を開く */
+    /** 「キッズスペースを終わる」:ホームアプリの選択画面を開く */
     private fun openHomeSettings() {
-        val candidates = listOf(
+        openFirst(
             Intent(Settings.ACTION_HOME_SETTINGS),
             Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
             Intent(Settings.ACTION_SETTINGS),
         )
+    }
+
+    /** 「アプリ固定」の設定がある画面を開く */
+    private fun openSecuritySettings() {
+        openFirst(
+            Intent(Settings.ACTION_SECURITY_SETTINGS),
+            Intent(Settings.ACTION_SETTINGS),
+        )
+    }
+
+    private fun openFirst(vararg candidates: Intent) {
         for (intent in candidates) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (runCatching { startActivity(intent) }.isSuccess) return

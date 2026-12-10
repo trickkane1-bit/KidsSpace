@@ -12,8 +12,8 @@ android {
         applicationId = "com.itoyu.kidsspace"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
     }
 
     // 毎回同じ鍵で署名して、アンインストールせずに上書き更新できるようにする

@@ -101,17 +101,20 @@ fun HomeScreen(
         // ── アプリ一覧 ──
         when {
             apps == null -> CenterMessage("よみこみちゅう…", Modifier.weight(1f))
-            apps.isEmpty() -> CenterMessage("アプリが ないよ", Modifier.weight(1f))
+            apps.isEmpty() -> CenterMessage(
+                "おうちのひとに アプリを えらんでもらってね",
+                Modifier.weight(1f),
+            )
             else -> LazyHorizontalGrid(
                 rows = GridCells.Fixed(2),
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             ) {
-                items(apps, key = { it.component.flattenToString() }) { app ->
+                items(apps, key = { it.key }) { app ->
                     AppTile(app = app, onClick = { onLaunchApp(app) })
                 }
             }
@@ -122,7 +125,7 @@ fun HomeScreen(
 @Composable
 private fun CenterMessage(text: String, modifier: Modifier) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Text(text, style = OutlinedWhite, fontSize = 28.sp)
+        Text(text, style = OutlinedWhite, fontSize = 28.sp, textAlign = TextAlign.Center)
     }
 }
 

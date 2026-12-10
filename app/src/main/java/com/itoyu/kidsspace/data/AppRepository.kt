@@ -15,7 +15,10 @@ data class KidApp(
     val label: String,
     val component: ComponentName,
     val icon: ImageBitmap,
-)
+) {
+    /** 保存用のID */
+    val key: String get() = component.flattenToString()
+}
 
 object AppRepository {
 
