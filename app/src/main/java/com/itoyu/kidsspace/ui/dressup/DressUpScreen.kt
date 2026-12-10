@@ -175,23 +175,13 @@ fun DressUpScreen(
                         .fillMaxSize()
                         .padding(horizontal = 24.dp, vertical = 8.dp),
                 )
-                AnimatedVisibility(
+                SpeechBubble(
                     visible = speechVisible,
+                    text = speechText,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 10.dp),
-                    enter = fadeIn() + scaleIn(initialScale = 0.6f),
-                    exit = fadeOut(),
-                ) {
-                    Box(
-                        Modifier
-                            .shadow(4.dp, RoundedCornerShape(20.dp))
-                            .background(Color.White, RoundedCornerShape(20.dp))
-                            .padding(horizontal = 22.dp, vertical = 10.dp),
-                    ) {
-                        Text(speechText, color = TITLE, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                }
+                )
             }
 
             // ── おようふくだんす ──
@@ -201,6 +191,26 @@ fun DressUpScreen(
                 outfit = outfit,
                 onWear = wear,
             )
+        }
+    }
+}
+
+/** ワニッピのふきだし */
+@Composable
+private fun SpeechBubble(visible: Boolean, text: String, modifier: Modifier) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn() + scaleIn(initialScale = 0.6f),
+        exit = fadeOut(),
+    ) {
+        Box(
+            Modifier
+                .shadow(4.dp, RoundedCornerShape(20.dp))
+                .background(Color.White, RoundedCornerShape(20.dp))
+                .padding(horizontal = 22.dp, vertical = 10.dp),
+        ) {
+            Text(text, color = TITLE, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
