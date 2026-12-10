@@ -8,12 +8,15 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import com.itoyu.kidsspace.audio.LocalSound
+import com.itoyu.kidsspace.audio.SoundEngine
 import com.itoyu.kidsspace.data.AppRepository
 import com.itoyu.kidsspace.data.KidApp
 import com.itoyu.kidsspace.data.KidsSettings
@@ -34,8 +37,13 @@ class MainActivity : ComponentActivity() {
     /** 保護者が選んだ「ホームに出すアプリ」 */
     private val allowed = mutableStateOf<Set<String>>(emptySet())
 
+    private val bgmOn = mutableStateOf(true)
+    private val seOn = mutableStateOf(true)
+
     /** 値が変わるたびに、パスワード画面などを閉じてホームに戻す */
     private val resetSignal = mutableIntStateOf(0)
+
+    private lateinit var sound: SoundEngine
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,6 +59,14 @@ class MainActivity : ComponentActivity() {
         hideSystemBars()
 
         allowed.value = KidsSettings.loadAllowed(this)
+        bgmOn.value = KidsSettings.loadBgm(this)
+        seOn.value = KidsSettings.loadSe(this)
+
+        sound = SoundEngine(this).apply {
+            bgmEnabled = bgmOn.value
+            seEnabled = seOn.value
+        }
+        lifecycleScope.launch { sound.prepare() }
 
         // ホームでは「戻る」ボタンを無視する(パスワード画面などは画面側で閉じる)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -58,15 +74,21 @@ class MainActivity : ComponentActivity() {
         })
 
         setContent {
-            KidsSpaceApp(
-                allApps = allApps.value,
-                allowed = allowed.value,
-                onAllowedChange = ::updateAllowed,
-                resetSignal = resetSignal.intValue,
-                onLaunchApp = ::launchApp,
-                onOpenHomeSettings = ::openHomeSettings,
-                onOpenSecuritySettings = ::openSecuritySettings,
-            )
+            CompositionLocalProvider(LocalSound provides sound) {
+                KidsSpaceApp(
+                    allApps = allApps.value,
+                    allowed = allowed.value,
+                    onAllowedChange = ::updateAllowed,
+                    bgmOn = bgmOn.value,
+                    seOn = seOn.value,
+                    onBgmChange = ::updateBgm,
+                    onSeChange = ::updateSe,
+                    resetSignal = resetSignal.intValue,
+                    onLaunchApp = ::launchApp,
+                    onOpenHomeSettings = ::openHomeSettings,
+                    onOpenSecuritySettings = ::openSecuritySettings,
+                )
+            }
         }
     }
 
@@ -74,6 +96,17 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         hideSystemBars()
         reloadApps()
+        sound.onForeground()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        sound.onBackground()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        sound.release()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -110,6 +143,18 @@ class MainActivity : ComponentActivity() {
     private fun updateAllowed(next: Set<String>) {
         allowed.value = next
         KidsSettings.saveAllowed(this, next)
+    }
+
+    private fun updateBgm(on: Boolean) {
+        bgmOn.value = on
+        sound.bgmEnabled = on
+        KidsSettings.saveBgm(this, on)
+    }
+
+    private fun updateSe(on: Boolean) {
+        seOn.value = on
+        sound.seEnabled = on
+        KidsSettings.saveSe(this, on)
     }
 
     private fun launchApp(app: KidApp) {

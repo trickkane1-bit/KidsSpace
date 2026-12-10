@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import com.itoyu.kidsspace.audio.LocalSound
+import com.itoyu.kidsspace.audio.Se
 
 object KidsColors {
     val Blue = Color(0xFF2D6CDF)
@@ -38,9 +40,17 @@ val OutlinedWhite = TextStyle(
     shadow = Shadow(Color(0x66000000), Offset(0f, 3f), 6f),
 )
 
-/** 押すとぷにっと縮んで、離すとぽよんと戻るクリック */
+/**
+ * 押すとぷにっと縮んで、離すとぽよんと戻るクリック。
+ * se で押したときの効果音を選べる(nullで無音)。
+ */
 @Composable
-fun Modifier.bouncyClick(enabled: Boolean = true, onClick: () -> Unit): Modifier {
+fun Modifier.bouncyClick(
+    enabled: Boolean = true,
+    se: Se? = Se.Tap,
+    onClick: () -> Unit,
+): Modifier {
+    val sound = LocalSound.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -57,7 +67,10 @@ fun Modifier.bouncyClick(enabled: Boolean = true, onClick: () -> Unit): Modifier
             interactionSource = source,
             indication = null,
             enabled = enabled,
-            onClick = onClick,
+            onClick = {
+                if (se != null) sound.play(se)
+                onClick()
+            },
         )
 }
 

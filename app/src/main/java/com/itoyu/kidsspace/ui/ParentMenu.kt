@@ -26,6 +26,10 @@ import androidx.compose.ui.unit.sp
 /** 保護者メニュー */
 @Composable
 fun ParentMenu(
+    bgmOn: Boolean,
+    seOn: Boolean,
+    onBgmChange: (Boolean) -> Unit,
+    onSeChange: (Boolean) -> Unit,
     onPickApps: () -> Unit,
     onPinGuide: () -> Unit,
     onExitKidsSpace: () -> Unit,
@@ -38,7 +42,7 @@ fun ParentMenu(
                 .width(720.dp)
                 .shadow(12.dp, RoundedCornerShape(36.dp))
                 .background(Color.White, RoundedCornerShape(36.dp))
-                .padding(28.dp),
+                .padding(horizontal = 28.dp, vertical = 22.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -58,7 +62,7 @@ fun ParentMenu(
                     Text("×", color = Color(0xFFD9534F), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 MenuCard(
                     title = "アプリを選ぶ",
@@ -82,8 +86,31 @@ fun ParentMenu(
                     modifier = Modifier.weight(1f),
                 )
             }
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "音",
+                    color = KidsColors.Text,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+                Spacer(Modifier.width(14.dp))
+                ToggleChip("BGM", bgmOn) { onBgmChange(!bgmOn) }
+                Spacer(Modifier.width(10.dp))
+                ToggleChip("効果音", seOn) { onSeChange(!seOn) }
+            }
         }
     }
+}
+
+@Composable
+private fun ToggleChip(label: String, on: Boolean, onClick: () -> Unit) {
+    PillButton(
+        text = "$label：" + if (on) "ON" else "OFF",
+        background = if (on) KidsColors.Blue else KidsColors.Gray,
+        textColor = if (on) Color.White else KidsColors.Text,
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -96,7 +123,7 @@ private fun MenuCard(
 ) {
     Column(
         modifier
-            .height(170.dp)
+            .height(160.dp)
             .background(color, RoundedCornerShape(24.dp))
             .bouncyClick(onClick = onClick)
             .padding(18.dp),

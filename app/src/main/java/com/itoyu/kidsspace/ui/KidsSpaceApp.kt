@@ -25,6 +25,10 @@ fun KidsSpaceApp(
     allApps: List<KidApp>?,
     allowed: Set<String>,
     onAllowedChange: (Set<String>) -> Unit,
+    bgmOn: Boolean,
+    seOn: Boolean,
+    onBgmChange: (Boolean) -> Unit,
+    onSeChange: (Boolean) -> Unit,
     resetSignal: Int,
     onLaunchApp: (KidApp) -> Unit,
     onOpenHomeSettings: () -> Unit,
@@ -72,6 +76,10 @@ fun KidsSpaceApp(
             exit = fadeOut(tween(150)),
         ) {
             ParentMenu(
+                bgmOn = bgmOn,
+                seOn = seOn,
+                onBgmChange = onBgmChange,
+                onSeChange = onSeChange,
                 onPickApps = { overlay = Overlay.AppPicker },
                 onPinGuide = { overlay = Overlay.PinGuide },
                 onExitKidsSpace = onOpenHomeSettings,
