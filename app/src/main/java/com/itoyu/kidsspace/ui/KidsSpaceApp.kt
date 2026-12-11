@@ -59,6 +59,7 @@ fun KidsSpaceApp(
         HomeScreen(
             apps = homeApps,
             outfit = outfit,
+            resetSignal = resetSignal,
             onLaunchApp = onLaunchApp,
             onLockClick = { overlay = Overlay.Pin },
             onWaniClick = onOpenWani,

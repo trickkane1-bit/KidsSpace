@@ -7,5 +7,5 @@
         <item name="android:windowFullscreen">true</item>
     </style>
     <color name="sky">#4FC3F7</color>
-    <color name="ic_bg">#6FCBFF</color>
+    <color name="ic_bg">#FFF3B0</color>
 </resources>

@@ -1,9 +1,12 @@
 package com.itoyu.kidsspace.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -23,7 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,8 +36,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +57,7 @@ import com.itoyu.kidsspace.data.Outfit
 import com.itoyu.kidsspace.ui.dressup.Frame
 import com.itoyu.kidsspace.ui.dressup.drawWanippi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -59,10 +65,16 @@ import java.time.format.DateTimeFormatter
 fun HomeScreen(
     apps: List<KidApp>?,
     outfit: Outfit,
+    resetSignal: Int,
     onLaunchApp: (KidApp) -> Unit,
     onLockClick: () -> Unit,
     onWaniClick: () -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
+    // 起動中のアプリ(連打で何回も開かないように)
+    var launchingKey by remember { mutableStateOf<String?>(null) }
+    var waniBusy by remember { mutableStateOf(false) }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -70,7 +82,17 @@ fun HomeScreen(
     ) {
         // ── 上のバー:ワニッピ / 時計 / 鍵 ──
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            WaniButton(outfit = outfit, onClick = onWaniClick)
+            WaniButton(outfit = outfit) {
+                if (!waniBusy) {
+                    waniBusy = true
+                    scope.launch {
+                        delay(160)
+                        onWaniClick()
+                        delay(800)
+                        waniBusy = false
+                    }
+                }
+            }
             Spacer(Modifier.weight(1f))
             ClockText()
             Spacer(Modifier.width(18.dp))
@@ -79,24 +101,40 @@ fun HomeScreen(
 
         Spacer(Modifier.height(6.dp))
 
-        // ── アプリ一覧 ──
+        // ── アプリ一覧(ホームに戻るたびにぷよんと登場) ──
         when {
             apps == null -> CenterMessage("よみこみちゅう…", Modifier.weight(1f))
             apps.isEmpty() -> CenterMessage(
                 "おうちのひとに アプリを えらんでもらってね",
                 Modifier.weight(1f),
             )
-            else -> LazyHorizontalGrid(
-                rows = GridCells.Fixed(2),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-            ) {
-                items(apps, key = { it.key }) { app ->
-                    AppTile(app = app, onClick = { onLaunchApp(app) })
+            else -> key(resetSignal) {
+                LazyHorizontalGrid(
+                    rows = GridCells.Fixed(2),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                ) {
+                    itemsIndexed(apps, key = { _, a -> a.key }) { i, app ->
+                        AppTile(
+                            app = app,
+                            index = i,
+                            launching = launchingKey == app.key,
+                        ) {
+                            if (launchingKey == null) {
+                                launchingKey = app.key
+                                scope.launch {
+                                    delay(230)
+                                    onLaunchApp(app)
+                                    delay(700)
+                                    launchingKey = null
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -111,10 +149,26 @@ private fun CenterMessage(text: String, modifier: Modifier) {
 }
 
 @Composable
-private fun AppTile(app: KidApp, onClick: () -> Unit) {
+private fun AppTile(app: KidApp, index: Int, launching: Boolean, onClick: () -> Unit) {
+    // 登場:順番にぷよん
+    val appear = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(55L * index.coerceAtMost(14))
+        appear.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 320f))
+    }
+    // 起動:ふわっと大きくなって消える
+    val zoom by animateFloatAsState(if (launching) 1.35f else 1f, tween(220), label = "zoom")
+    val fade by animateFloatAsState(if (launching) 0f else 1f, tween(220), label = "fade")
+
     Column(
         Modifier
             .width(112.dp)
+            .graphicsLayer {
+                val s = appear.value * zoom
+                scaleX = s
+                scaleY = s
+                alpha = appear.value.coerceIn(0f, 1f) * fade
+            }
             .bouncyClick(se = Se.Launch, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
